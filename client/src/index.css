@@ -100,6 +100,8 @@ html.light .text-emerald-400 { color: #059669 !important; }
 html.light .text-emerald-300 { color: #047857 !important; }
 html.light .text-amber-400 { color: #d97706 !important; }
 html.light .text-rose-400 { color: #e11d48 !important; }
+html.light .text-purple-300 { color: #7e22ce !important; }
+html.light .text-purple-400 { color: #9333ea !important; }
 
 html.light ::-webkit-scrollbar-track { background: #f1f5f9; }
 html.light ::-webkit-scrollbar-thumb { background: #cbd5e1; }

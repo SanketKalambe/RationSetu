@@ -71,13 +71,17 @@ app.get('/api/health', (req, res) => {
 });
 
 // Middleware to ensure DB connection on serverless requests
+let isSeeded = false;
 app.use(async (req, res, next) => {
   if (req.path.startsWith('/api') || req.path === '/health') {
     try {
       await connectDB();
-      const userCount = await User.countDocuments();
-      if (userCount === 0) {
-        await seedData(false);
+      if (!isSeeded) {
+        const userCount = await User.countDocuments();
+        if (userCount === 0) {
+          await seedData(false);
+        }
+        isSeeded = true;
       }
     } catch (err) {
       console.error('DB Middleware Connection Error:', err.message);

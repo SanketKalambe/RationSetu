@@ -1,6 +1,18 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import API from '../../services/api';
 
+const broadcastSlotEvent = (type, payload) => {
+  try {
+    if (typeof window === 'undefined') return;
+    if ('BroadcastChannel' in window) {
+      new BroadcastChannel('rationsetu_realtime_events').postMessage({ type, payload, timestamp: Date.now() });
+    }
+    localStorage.setItem('rationsetu_last_booking_event', JSON.stringify({ type, payload, timestamp: Date.now() }));
+  } catch (e) {
+    console.warn('Real-time sync broadcast notice:', e);
+  }
+};
+
 export const fetchAvailableSlots = createAsyncThunk('slots/fetchAvailable', async ({ shopId, date }, { rejectWithValue }) => {
   try {
     const response = await API.get(`/consumer/slots?shopId=${shopId || ''}&date=${date || ''}`);
@@ -14,28 +26,7 @@ export const bookTimeSlot = createAsyncThunk('slots/book', async (bookingPayload
   try {
     const response = await API.post('/consumer/slots/book', bookingPayload);
     dispatch(fetchAvailableSlots({ date: bookingPayload.date }));
-
-    // Real-time multi-tab & device synchronization broadcast
-    try {
-      if (typeof window !== 'undefined') {
-        if ('BroadcastChannel' in window) {
-          const bc = new BroadcastChannel('rationsetu_realtime_events');
-          bc.postMessage({
-            type: 'SLOT_BOOKED',
-            payload: response.data.booking,
-            timestamp: Date.now()
-          });
-        }
-        localStorage.setItem('rationsetu_last_booking_event', JSON.stringify({
-          type: 'SLOT_BOOKED',
-          payload: response.data.booking,
-          timestamp: Date.now()
-        }));
-      }
-    } catch (e) {
-      console.warn('Real-time sync broadcast notice:', e);
-    }
-
+    broadcastSlotEvent('SLOT_BOOKED', response.data.booking);
     return response.data.booking;
   } catch (err) {
     return rejectWithValue(err.response?.data?.error || 'Slot booking failed.');
@@ -46,28 +37,7 @@ export const cancelSlotBooking = createAsyncThunk('slots/cancel', async (booking
   try {
     const response = await API.delete(`/consumer/slots/${bookingId}`);
     dispatch(fetchAvailableSlots({ date: response.data.booking?.date }));
-
-    // Real-time multi-tab & device synchronization broadcast
-    try {
-      if (typeof window !== 'undefined') {
-        if ('BroadcastChannel' in window) {
-          const bc = new BroadcastChannel('rationsetu_realtime_events');
-          bc.postMessage({
-            type: 'SLOT_CANCELLED',
-            payload: response.data.booking,
-            timestamp: Date.now()
-          });
-        }
-        localStorage.setItem('rationsetu_last_booking_event', JSON.stringify({
-          type: 'SLOT_CANCELLED',
-          payload: response.data.booking,
-          timestamp: Date.now()
-        }));
-      }
-    } catch (e) {
-      console.warn('Real-time sync broadcast notice:', e);
-    }
-
+    broadcastSlotEvent('SLOT_CANCELLED', response.data.booking);
     return response.data.booking;
   } catch (err) {
     return rejectWithValue(err.response?.data?.error || 'Failed to cancel slot.');
