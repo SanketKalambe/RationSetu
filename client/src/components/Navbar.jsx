@@ -1,14 +1,24 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../redux/slices/authSlice';
-import { LogOut, ShieldCheck, User as UserIcon, Building2, Package, Sparkles } from 'lucide-react';
+import { LogOut, Package, Sun, Moon, Languages } from 'lucide-react';
 import StatusBadge from './StatusBadge';
+import { useLanguage } from '../context/LanguageContext';
 
 const Navbar = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
+  const { lang, setLang, t } = useLanguage();
+  const [theme, setTheme] = useState(() => localStorage.getItem('rationsetu_theme') || 'dark');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', theme === 'light');
+    localStorage.setItem('rationsetu_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   const handleLogout = () => {
     dispatch(logout());
@@ -34,12 +44,59 @@ const Navbar = () => {
                 v2.0 e-POS
               </span>
             </div>
-            <p className="text-[10px] text-slate-400 font-medium">Public Distribution System Portal</p>
+            <p className="text-[10px] text-slate-400 font-medium">{t('portalSubtitle')}</p>
           </div>
         </Link>
 
         {/* Navigation / User Controls */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          {/* Language Switcher (EN / हिन्दी) */}
+          <div
+            className="flex items-center gap-1 px-1.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold"
+            role="group"
+            aria-label="Language selector"
+          >
+            <Languages className="w-3.5 h-3.5 text-slate-400 ml-1" />
+            <button
+              type="button"
+              onClick={() => setLang('en')}
+              className={`px-2 py-0.5 rounded-lg transition-all ${
+                lang === 'en' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('hi')}
+              className={`px-2 py-0.5 rounded-lg transition-all ${
+                lang === 'hi' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              हिन्दी
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-semibold transition-all"
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {theme === 'dark' ? (
+              <>
+                <Sun className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden sm:inline">{t('light')}</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-3.5 h-3.5 text-blue-400" />
+                <span className="hidden sm:inline">{t('dark')}</span>
+              </>
+            )}
+          </button>
+
           {user ? (
             <div className="flex items-center gap-3">
               <div className="hidden md:flex flex-col text-right">
@@ -58,7 +115,7 @@ const Navbar = () => {
                 title="Logout"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Logout</span>
+                <span className="hidden sm:inline">{t('logout')}</span>
               </button>
             </div>
           ) : (
@@ -67,13 +124,13 @@ const Navbar = () => {
                 to="/login"
                 className="px-4 py-2 text-xs font-bold text-slate-300 hover:text-white transition-colors"
               >
-                Sign In
+                {t('signIn')}
               </Link>
               <Link
                 to="/register/consumer"
                 className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-600/20 transition-all hover:scale-105"
               >
-                Register
+                {t('register')}
               </Link>
             </div>
           )}

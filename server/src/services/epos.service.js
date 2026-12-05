@@ -51,17 +51,24 @@ class EposStateMachine {
    * Simulates matching against stored template hash
    */
   static async verifyFingerprint(consumerProfile, memberId, sampleFingerprintHash) {
-    // In prototype: match provided sample or default mock hash 'FINGERPRINT_HASH_MATCH'
-    const storedHash = consumerProfile.fingerprintTemplateHash || 'FINGERPRINT_MATCH_APPROVED';
-    const sample = sampleFingerprintHash || 'FINGERPRINT_MATCH_APPROVED';
+    if (!sampleFingerprintHash || typeof sampleFingerprintHash !== 'string') {
+      return {
+        verified: false,
+        step: 'BIOMETRIC_FAILED',
+        message: 'Fingerprint sample is required.'
+      };
+    }
+
+    const storedHash = consumerProfile.fingerprintTemplateHash;
+    const isDemoEnv = process.env.NODE_ENV !== 'production';
 
     const isMatch = (
-      sample === storedHash ||
-      sample === 'FINGERPRINT_MATCH_APPROVED' ||
-      (typeof sample === 'string' && (
-        sample.startsWith('WEBAUTHN_') ||
-        sample.startsWith('FP_HASH_') ||
-        sample.startsWith('BIO_')
+      (storedHash && sampleFingerprintHash === storedHash) ||
+      (isDemoEnv && (
+        sampleFingerprintHash === 'FINGERPRINT_MATCH_APPROVED' ||
+        sampleFingerprintHash.startsWith('WEBAUTHN_') ||
+        sampleFingerprintHash.startsWith('FP_HASH_') ||
+        sampleFingerprintHash.startsWith('BIO_')
       ))
     );
 
@@ -73,7 +80,7 @@ class EposStateMachine {
       };
     }
 
-    const isWebAuthn = typeof sample === 'string' && sample.startsWith('WEBAUTHN_');
+    const isWebAuthn = sampleFingerprintHash.startsWith('WEBAUTHN_');
 
     return {
       verified: true,

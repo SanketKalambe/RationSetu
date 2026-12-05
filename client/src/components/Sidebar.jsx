@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { useLanguage } from '../context/LanguageContext';
 import { 
   LayoutDashboard, 
   BookOpen, 
@@ -16,6 +17,7 @@ import {
 
 const Sidebar = () => {
   const { user } = useSelector((state) => state.auth);
+  const { t } = useLanguage();
   if (!user) return null;
 
   const role = user.role;
@@ -49,7 +51,7 @@ const Sidebar = () => {
     <aside className="w-64 glass-panel border-r border-slate-800 hidden md:block min-h-[calc(100vh-65px)] p-4 space-y-6">
       <div className="px-3 py-2">
         <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-          {role} Workspace
+          {role} {t('workspace')}
         </span>
       </div>
 
@@ -70,7 +72,7 @@ const Sidebar = () => {
               }
             >
               <Icon className="w-4 h-4" />
-              <span>{link.label}</span>
+              <span>{t(link.label)}</span>
             </NavLink>
           );
         })}

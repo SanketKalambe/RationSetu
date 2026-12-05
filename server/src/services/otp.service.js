@@ -16,7 +16,7 @@ const generateOtp = (phone) => {
 
   return {
     phone: cleanPhone,
-    otp, // Logged & returned for easy frontend demo testing
+    ...(process.env.NODE_ENV !== 'production' ? { otp } : {}),
     expiresIn: '10 minutes'
   };
 };
@@ -27,10 +27,10 @@ const generateOtp = (phone) => {
 const verifyOtp = (phone, inputOtp) => {
   const cleanPhone = String(phone).replace(/\D/g, '');
   const record = otpStore.get(cleanPhone);
+  const isDemoEnv = process.env.NODE_ENV !== 'production';
 
   if (!record) {
-    // Default fallback for demo simplicity if no prior send called
-    if (inputOtp === '123456' || inputOtp === '999999') {
+    if (isDemoEnv && (inputOtp === '123456' || inputOtp === '999999')) {
       return { success: true, message: 'OTP Verified successfully (Demo Fallback)' };
     }
     return { success: false, message: 'OTP not requested or expired for this number.' };
@@ -41,7 +41,7 @@ const verifyOtp = (phone, inputOtp) => {
     return { success: false, message: 'OTP has expired. Please request a new one.' };
   }
 
-  if (record.otp !== inputOtp && inputOtp !== '123456') {
+  if (record.otp !== inputOtp && !(isDemoEnv && inputOtp === '123456')) {
     return { success: false, message: 'Invalid OTP entered.' };
   }
 

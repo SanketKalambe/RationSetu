@@ -1,10 +1,17 @@
 const crypto = require('crypto');
 
 const ALGORITHM = 'aes-256-cbc';
-const SECRET_KEY_RAW = process.env.ENCRYPTION_KEY || '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+const SECRET_KEY_RAW = process.env.ENCRYPTION_KEY || (
+  process.env.NODE_ENV !== 'production'
+    ? '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+    : ''
+);
 
 // Ensure 32-byte key buffer
 const getSecretKeyBuffer = () => {
+  if (!SECRET_KEY_RAW) {
+    throw new Error('ENCRYPTION_KEY must be set in production.');
+  }
   if (SECRET_KEY_RAW.length === 64) {
     return Buffer.from(SECRET_KEY_RAW, 'hex');
   }

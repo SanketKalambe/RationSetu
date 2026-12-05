@@ -8,9 +8,11 @@ import FingerprintScannerModal from '../../components/FingerprintScannerModal';
 import API from '../../services/api';
 import { BookOpen, Users, Package, Clock, Building2, ShieldCheck, Fingerprint, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../../context/LanguageContext';
 
 const ConsumerDashboard = () => {
   const dispatch = useDispatch();
+  const { t } = useLanguage();
   const { bookData, loading } = useSelector((state) => state.rationBook);
   const [isBioModalOpen, setIsBioModalOpen] = useState(false);
   const [bioSuccessMsg, setBioSuccessMsg] = useState('');
@@ -46,11 +48,11 @@ const ConsumerDashboard = () => {
         <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-extrabold text-slate-100 font-['Outfit']">Digital Ration Book</h1>
+              <h1 className="text-2xl font-extrabold text-slate-100 font-['Outfit']">{t('Digital Ration Book')}</h1>
               <StatusBadge status={cardType} />
               <StatusBadge status="ACTIVE" />
             </div>
-            <p className="text-xs text-slate-400">Card Number: <span className="font-mono text-blue-400 font-bold">{rationCardNo}</span> • Head: {headOfHousehold}</p>
+            <p className="text-xs text-slate-400">{t('cardNumber')}: <span className="font-mono text-blue-400 font-bold">{rationCardNo}</span> • {t('head')}: {headOfHousehold}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -59,14 +61,14 @@ const ConsumerDashboard = () => {
               className="px-4 py-2 rounded-xl bg-purple-600/20 border border-purple-500/40 hover:bg-purple-600/30 text-purple-300 text-xs font-bold transition-all flex items-center gap-1.5"
             >
               <Fingerprint className="w-4 h-4 text-purple-400" />
-              {fingerprintRegistered ? 'Update Fingerprint' : 'Register Fingerprint'}
+              {fingerprintRegistered ? t('updateFingerprint') : t('registerFingerprint')}
             </button>
 
             <Link
               to="/consumer/ration-book"
               className="px-4 py-2 rounded-xl glass-panel border border-slate-700 hover:border-blue-500/40 text-blue-400 text-xs font-bold transition-all"
             >
-              View Full Digital Card →
+              {t('viewFullCard')}
             </Link>
           </div>
         </div>
@@ -83,7 +85,7 @@ const ConsumerDashboard = () => {
           <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
             <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
               <Building2 className="w-4 h-4 text-blue-400" />
-              Assigned Fair Price Shop
+              {t('assignedShop')}
             </h3>
 
             <div className="space-y-2 text-xs">

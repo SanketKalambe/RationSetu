@@ -103,6 +103,7 @@ const getTodaySlots = async (req, res, next) => {
       consumerName: b.consumerProfile ? (b.consumerProfile.headOfHouseholdName || b.consumerProfile.user.name) : 'Consumer',
       phone: b.consumerProfile && b.consumerProfile.user ? b.consumerProfile.user.phone : 'N/A',
       cardType: b.consumerProfile ? b.consumerProfile.rationCardType : 'BPL',
+      date: b.date,
       timeSlot: b.timeSlot,
       status: b.status
     }));

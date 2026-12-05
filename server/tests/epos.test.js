@@ -1,4 +1,6 @@
 const EposStateMachine = require('../src/services/epos.service');
+const { verifyRazorpaySignature } = require('../src/services/razorpay.service');
+const { verifyOtp } = require('../src/services/otp.service');
 
 describe('e-POS State Machine Unit Tests', () => {
   test('Calculate entitlement correctly for AAY card', () => {
@@ -42,5 +44,17 @@ describe('e-POS State Machine Unit Tests', () => {
     const result = EposStateMachine.dispenseRation([{ item: 'Wheat', quantity: 5 }], entitlementList);
     expect(result.totalAmount).toBe(10);
     expect(result.dispensedItems[0].cost).toBe(10);
+  });
+
+  test('Rejects invalid Razorpay signature, missing fingerprint, and prod OTP fallback', async () => {
+    expect(verifyRazorpaySignature('order_1', 'pay_1', 'bad_sig')).toBe(false);
+
+    const bioRes = await EposStateMachine.verifyFingerprint({ fingerprintTemplateHash: 'HASH_1' }, null, '');
+    expect(bioRes.verified).toBe(false);
+
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    expect(verifyOtp('9876543210', '123456').success).toBe(false);
+    process.env.NODE_ENV = prevEnv;
   });
 });

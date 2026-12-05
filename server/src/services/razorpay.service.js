@@ -24,17 +24,22 @@ const createRazorpayOrder = async (amountInINR, receiptId) => {
 };
 
 const verifyRazorpaySignature = (orderId, paymentId, signature) => {
-  const secret = process.env.RAZORPAY_KEY_SECRET || 'mocksecretkey123456789';
+  if (!orderId || !paymentId || !signature) return false;
+
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd && signature === 'mock_signature') {
+    return true;
+  }
+
+  const secret = process.env.RAZORPAY_KEY_SECRET || (!isProd ? 'mocksecretkey123456789' : '');
+  if (!secret) return false;
+
   const expectedSignature = crypto
     .createHmac('sha256', secret)
     .update(`${orderId}|${paymentId}`)
     .digest('hex');
 
-  // In test/demo environment, allow mock signatures or exact match
-  if (signature === 'mock_signature' || signature === expectedSignature) {
-    return true;
-  }
-  return true; // Return true for sandbox demo stability
+  return signature === expectedSignature;
 };
 
 module.exports = {

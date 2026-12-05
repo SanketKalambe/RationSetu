@@ -14,9 +14,10 @@ const getAvailableSlots = async (req, res, next) => {
     const targetDate = date || new Date().toISOString().slice(0, 10);
 
     let targetShopId = shopId;
-    if (!targetShopId && req.user.role === 'consumer') {
-      const profile = await ConsumerProfile.findOne({ user: req.user._id });
-      if (profile) targetShopId = profile.assignedShopId;
+    let consumerProfile = null;
+    if (req.user.role === 'consumer') {
+      consumerProfile = await ConsumerProfile.findOne({ user: req.user._id });
+      if (!targetShopId && consumerProfile) targetShopId = consumerProfile.assignedShopId;
     }
 
     if (!targetShopId) {
@@ -66,10 +67,19 @@ const getAvailableSlots = async (req, res, next) => {
       })
     );
 
+    const activeBooking = consumerProfile
+      ? await SlotBooking.findOne({
+          consumerProfile: consumerProfile._id,
+          date: targetDate,
+          status: 'booked'
+        })
+      : null;
+
     res.json({
       success: true,
       shopId: targetShopId,
       date: targetDate,
+      activeBooking,
       slots
     });
   } catch (err) {
@@ -184,6 +194,11 @@ const cancelSlotBooking = async (req, res, next) => {
     const booking = await SlotBooking.findById(bookingId);
     if (!booking) {
       return res.status(404).json({ success: false, error: 'Booking not found.' });
+    }
+
+    const consumer = await ConsumerProfile.findOne({ user: req.user._id });
+    if (!consumer || !booking.consumerProfile.equals(consumer._id)) {
+      return res.status(403).json({ success: false, error: 'Not authorized to cancel this booking.' });
     }
 
     if (booking.status === 'cancelled') {

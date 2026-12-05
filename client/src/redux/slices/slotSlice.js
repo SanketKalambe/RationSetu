@@ -42,9 +42,10 @@ export const bookTimeSlot = createAsyncThunk('slots/book', async (bookingPayload
   }
 });
 
-export const cancelSlotBooking = createAsyncThunk('slots/cancel', async (bookingId, { rejectWithValue }) => {
+export const cancelSlotBooking = createAsyncThunk('slots/cancel', async (bookingId, { rejectWithValue, dispatch }) => {
   try {
     const response = await API.delete(`/consumer/slots/${bookingId}`);
+    dispatch(fetchAvailableSlots({ date: response.data.booking?.date }));
 
     // Real-time multi-tab & device synchronization broadcast
     try {
@@ -101,6 +102,7 @@ const slotSlice = createSlice({
       .addCase(fetchAvailableSlots.fulfilled, (state, action) => {
         state.loading = false;
         state.slots = action.payload.slots;
+        state.activeBooking = action.payload.activeBooking || null;
       })
       .addCase(fetchAvailableSlots.rejected, (state, action) => {
         state.loading = false;
@@ -117,6 +119,20 @@ const slotSlice = createSlice({
         state.successMessage = 'Slot booked successfully!';
       })
       .addCase(bookTimeSlot.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+
+      .addCase(cancelSlotBooking.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(cancelSlotBooking.fulfilled, (state) => {
+        state.loading = false;
+        state.activeBooking = null;
+        state.successMessage = 'Slot booking cancelled. The spot has been freed up.';
+      })
+      .addCase(cancelSlotBooking.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       });

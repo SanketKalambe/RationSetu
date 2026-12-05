@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar as CalendarIcon, Clock, Users, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchAvailableSlots, bookTimeSlot } from '../redux/slices/slotSlice';
+import { fetchAvailableSlots, bookTimeSlot, cancelSlotBooking } from '../redux/slices/slotSlice';
+import { useLanguage } from '../context/LanguageContext';
 
 const SlotCalendar = ({ assignedShop }) => {
   const dispatch = useDispatch();
+  const { t } = useLanguage();
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10));
-  const { slots, loading, error, successMessage } = useSelector((state) => state.slots);
+  const { slots, activeBooking, loading, error, successMessage } = useSelector((state) => state.slots);
 
   useEffect(() => {
     if (assignedShop?._id || assignedShop?.id) {
@@ -29,16 +31,16 @@ const SlotCalendar = ({ assignedShop }) => {
         <div>
           <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
             <CalendarIcon className="w-5 h-5 text-blue-400" />
-            Distribution Date & Slot Booking
+            {t('slotTitle')}
           </h2>
           <p className="text-xs text-slate-400">
-            Book a guaranteed time slot at <span className="text-blue-400 font-semibold">{assignedShop?.shopName || 'Assigned Fair Price Shop'}</span>
+            {t('slotSubtitle')} <span className="text-blue-400 font-semibold">{assignedShop?.shopName || 'Assigned Fair Price Shop'}</span>
           </p>
         </div>
 
         {/* Date Selector */}
         <div className="flex items-center gap-2">
-          <label className="text-xs font-semibold text-slate-400">Select Date:</label>
+          <label className="text-xs font-semibold text-slate-400">{t('selectDate')}</label>
           <input
             type="date"
             value={selectedDate}
@@ -60,6 +62,27 @@ const SlotCalendar = ({ assignedShop }) => {
         <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
           {successMessage}
+        </div>
+      )}
+
+      {activeBooking && (
+        <div className="p-3.5 bg-blue-500/10 border border-blue-500/30 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs text-slate-200 space-y-0.5">
+            <p className="font-bold text-blue-300">
+              {t('activeBookingOn')} {activeBooking.date}: {activeBooking.timeSlot}
+            </p>
+            <p className="text-[11px] text-slate-400 font-mono">
+              Ref: {activeBooking.bookingReference}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => dispatch(cancelSlotBooking(activeBooking._id))}
+            className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600/80 hover:bg-rose-500 text-white transition-all active:scale-95 disabled:opacity-50"
+          >
+            {t('cancelBooking')}
+          </button>
         </div>
       )}
 
@@ -93,7 +116,7 @@ const SlotCalendar = ({ assignedShop }) => {
                       ? 'bg-rose-500/20 text-rose-400 border-rose-500/30' 
                       : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
                   }`}>
-                    {isFull ? 'FULL' : 'OPEN'}
+                    {isFull ? t('full') : t('open')}
                   </span>
                 </div>
 
@@ -101,10 +124,10 @@ const SlotCalendar = ({ assignedShop }) => {
                   <div className="flex justify-between text-[11px] font-medium text-slate-400">
                     <span className="flex items-center gap-1">
                       <Users className="w-3 h-3 text-slate-500" />
-                      Capacity
+                      {t('capacity')}
                     </span>
                     <span className="text-slate-200 font-mono">
-                      {slot.bookedCount}/{slot.capacity} booked
+                      {slot.bookedCount}/{slot.capacity} {t('booked')}
                     </span>
                   </div>
 
@@ -129,7 +152,7 @@ const SlotCalendar = ({ assignedShop }) => {
                       : 'bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/20 active:scale-95'
                   }`}
                 >
-                  {isFull ? 'Slot Capacity Full' : 'Book This Slot'}
+                  {isFull ? t('slotFull') : t('bookThisSlot')}
                 </button>
               </div>
             );

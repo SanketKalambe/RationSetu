@@ -111,7 +111,34 @@ const dispenseRation = async (req, res, next) => {
     // Validate & compute dispense cost
     const dispenseResult = EposStateMachine.dispenseRation(selectedItems, entitlement);
 
-    // Save transaction
+    // Atomically deduct stock from shop before creating transaction
+    const deducted = [];
+    for (const dItem of dispenseResult.dispensedItems) {
+      const updatedShop = await Shop.findOneAndUpdate(
+        {
+          _id: profile.shopId,
+          stockAvailability: { $elemMatch: { item: dItem.item, quantityKg: { $gte: dItem.quantity } } }
+        },
+        { $inc: { 'stockAvailability.$.quantityKg': -dItem.quantity } },
+        { new: true }
+      );
+      if (!updatedShop) {
+        // Roll back earlier deductions in this request
+        for (const prev of deducted) {
+          await Shop.updateOne(
+            { _id: profile.shopId, 'stockAvailability.item': prev.item },
+            { $inc: { 'stockAvailability.$.quantityKg': prev.quantity } }
+          );
+        }
+        return res.status(400).json({
+          success: false,
+          error: `Insufficient shop stock for ${dItem.item}.`
+        });
+      }
+      deducted.push(dItem);
+    }
+
+    // Save transaction after stock is secured
     const transaction = await Transaction.create({
       consumerProfile: consumer._id,
       shop: profile.shopId,
@@ -122,18 +149,6 @@ const dispenseRation = async (req, res, next) => {
       verificationLog: verificationId || 'BIO_VER_MOCK_APPROVED',
       monthYear: currentMonth
     });
-
-    // Deduct stock from shop
-    const shop = await Shop.findById(profile.shopId);
-    if (shop) {
-      dispenseResult.dispensedItems.forEach(dItem => {
-        let stockItem = shop.stockAvailability.find(s => s.item === dItem.item);
-        if (stockItem) {
-          stockItem.quantityKg = Math.max(0, stockItem.quantityKg - dItem.quantity);
-        }
-      });
-      await shop.save();
-    }
 
     // Mark today's slot booking completed if exists
     const todayStr = new Date().toISOString().slice(0, 10);

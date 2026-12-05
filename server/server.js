@@ -10,6 +10,10 @@ const { seedData } = require('./seed/seed');
 
 dotenv.config();
 
+if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || !process.env.ENCRYPTION_KEY)) {
+  throw new Error('Missing required production secrets: JWT_SECRET and ENCRYPTION_KEY must be set.');
+}
+
 const app = express();
 
 // Security Headers
@@ -17,10 +21,14 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
-// Dynamic CORS configuration (Allows browser credentials with dynamic origin reflection)
+// Dynamic CORS configuration
+const allowedOrigins = [process.env.CLIENT_URL, 'http://localhost:3000'].filter(Boolean);
 app.use(cors({
   origin: (origin, callback) => {
-    callback(null, true);
+    if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
+      return callback(null, true);
+    }
+    callback(new Error('Not allowed by CORS'));
   },
   credentials: true
 }));
